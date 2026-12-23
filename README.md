@@ -1,76 +1,96 @@
-# JurisLens AI
+# ⚖️ JurisLens AI
 
-Ask questions about a contract and get answers that link back to the exact clause they came from. If the contract doesn't cover something, JurisLens says so instead of guessing.
+**Ask a contract a question and get an answer that links to the exact clause it came from.**
+
+![Python](https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![Gemini](https://img.shields.io/badge/Google%20Gemini-2.5%20Flash-4285F4?logo=google&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ![JurisLens analysing a sample employment agreement](docs/screenshot.jpg)
 
-**Python · FastAPI · Streamlit · Pydantic v2 · Google Gemini 2.5 Flash · pytest**
+Contracts are long, and chatbots can invent terms that aren't there. JurisLens shows you where each answer comes from, and tells you when the contract doesn't cover something.
 
-## The problem
+## ✨ Key features
 
-General chatbots can misquote a contract or invent a term that isn't there. For a notice period or a non-compete, that's a costly mistake. JurisLens splits the contract into clauses first, then ties each finding to a clause you can open and check.
+- **Answers you can check:** each one points to its clause and page.
+- **Honest about gaps:** ask about stock options in a contract that has none, and it says so.
+- **Risks and obligations:** see one-sided terms, duties and deadlines in plain English.
+- **Contract comparison:** compare two versions and see where the risk has shifted.
+- **Lawyer brief:** export a one-page summary with questions to ask a lawyer.
 
-## What it does
+## 🛠️ Tech stack
 
-- **Cited answers:** each answer points to its clause and page.
-- **Missing-term detection:** ask about stock options in a contract that has none, and it tells you the topic is absent.
-- **Risk and obligation lists:** flags one-sided terms and lists duties and deadlines.
-- **Contract comparison:** compares two versions and highlights where risk has shifted.
-- **Lawyer brief:** exports a one-page summary with questions for a real lawyer.
+| Part | Built with |
+|---|---|
+| App | Streamlit |
+| API | FastAPI, Pydantic v2 |
+| AI | Google Gemini 2.5 Flash, with a rule-based fallback |
+| Tests | pytest |
 
-## How it works
+## 🚀 Getting started
 
-```mermaid
-flowchart LR
-    A[Contract text] --> B[Clause parser]
-    B --> C[Citation engine]
-    C --> D{Gemini key set?}
-    D -- Yes --> E[Gemini 2.5 Flash]
-    D -- No --> F[Rule-based analyser]
-    E --> G[Cited answers, risks and brief]
-    F --> G
-```
+You need Python 3.9 or later. **You don't need an API key to try it.**
 
-The same engine sits behind a Streamlit app and a FastAPI service. The API adds rate limiting, file-type checks on uploads, security headers and a bounded cache. Contracts are processed in memory and aren't written to a database.
-
-## Run it locally
+**1. Download and install**
 
 ```bash
 git clone https://github.com/mohith1402/jurislens.git
 cd jurislens
-python3 -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+On Windows, use `.venv\Scripts\activate` instead of the `source` line.
+
+**2. Start the app**
+
+```bash
 streamlit run streamlit_app.py
 ```
 
-It works without an API key, using the rule-based analyser. To use Gemini, copy `.env.example` to `.env` and add your `GEMINI_API_KEY`.
+**3. Try it**
 
-To run the API and its web client instead:
+Open http://localhost:8501. A sample employment agreement is already loaded, so click **Stock Options** to see how JurisLens handles a missing term.
+
+<details>
+<summary><b>Optional: use Gemini, run the API or run the tests</b></summary>
+
+**Use Gemini:** copy the example settings, then add your `GEMINI_API_KEY` to `.env`.
+
+```bash
+cp .env.example .env
+```
+
+**Run the API and its web client** at http://localhost:8000:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-## Tests
+**Run the tests:**
 
 ```bash
 pytest
 ```
 
-39 tests cover clause parsing, citations, missing-term detection, contract comparison, the API endpoints, upload security and caching.
+</details>
 
-## Project layout
+## 🗺️ Roadmap
 
-| Path | Contents |
-|---|---|
-| `app/services/` | Clause parser, citation engine, comparison engine, Gemini service |
-| `app/api/` | FastAPI routes |
-| `app/core/` | Config, caching and security |
-| `streamlit_app.py` | Streamlit interface |
-| `sample_documents/` | Sample employment agreement and NDAs |
+- [ ] Bring back the public live demo
+- [ ] Move to Google's newer `google-genai` library
+- [ ] Replace the fixed confidence score with a measured one
+- [ ] Run the tests automatically on every push
 
-## Background
+## 🤝 Contributing
 
-Built for the PromptWars Google for Developers Exclusive Challenge.
+Ideas and fixes are welcome. [Open an issue](https://github.com/mohith1402/jurislens/issues) to discuss a change, or fork the repo and send a pull request. Please run `pytest` first.
 
-JurisLens is an educational tool and doesn't provide legal advice. Released under the [MIT License](LICENSE).
+## 📄 License
+
+Released under the [MIT License](LICENSE).
+
+JurisLens is an educational tool and doesn't provide legal advice.
