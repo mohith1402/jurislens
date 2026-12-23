@@ -669,7 +669,7 @@ with st.sidebar:
             <span>🟢</span>
             <div>
                 <strong style="color:#f8fafc;">All Systems Operational</strong><br/>
-                <span style="color:#94a3b8; font-size:0.68rem;">31/31 Tests Passing • WCAG 2.1 AA</span>
+                <span style="color:#94a3b8; font-size:0.68rem;">Running locally in memory</span>
             </div>
         </div>
         """,
