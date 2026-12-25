@@ -77,7 +77,6 @@ class DocumentAnalysisResponse(BaseModel):
     obligations_checklist: List[ObligationItem]
     missing_protections: List[MissingClauseAlert]
     suggested_lawyer_questions: List[str]
-    grounding_confidence: float = Field(..., ge=0, le=100)
     clauses: List[Clause]
     processed_by: str = "Google Gemini 2.5 Flash"
     disclaimer: str = (

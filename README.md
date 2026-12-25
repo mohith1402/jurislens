@@ -8,7 +8,7 @@
 ![Gemini](https://img.shields.io/badge/Google%20Gemini-2.5%20Flash-4285F4?logo=google&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![JurisLens analysing a sample employment agreement](docs/screenshot.jpg)
+![JurisLens answering a notice-period question with a quote from clause 8.2](docs/screenshot.jpg)
 
 Contracts are long, and chatbots can invent terms that aren't there. JurisLens shows you where each answer comes from, and tells you when the contract doesn't cover something.
 

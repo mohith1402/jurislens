@@ -540,8 +540,8 @@ st.markdown(
         <div>
             <div class="hero-title">⚖️ JurisLens AI</div>
             <div class="hero-subtitle">
-                Grounded Legal Assistance & Document Navigation. Eliminates legal ambiguity with side-by-side clause verification,
-                zero-hallucination omission detection, and automated attorney briefing packets.
+                Ask a contract a question and see the clause behind the answer. Every quote is checked against the contract,
+                and missing terms are flagged.
             </div>
         </div>
         <div>
@@ -639,8 +639,8 @@ with st.sidebar:
         <div class="sidebar-tile">
             <div class="sidebar-icon" style="background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.25); color: #f87171;">🚫</div>
             <div class="sidebar-tile-text">
-                <span class="sidebar-tile-title">Zero Hallucination</span>
-                <span class="sidebar-tile-desc">Honest missing-info guardrail</span>
+                <span class="sidebar-tile-title">Missing Terms</span>
+                <span class="sidebar-tile-desc">Says when the contract is silent</span>
             </div>
         </div>
         <div class="sidebar-tile">
@@ -756,10 +756,9 @@ if st.session_state.current_analysis:
         st.markdown(
             f"""
             <div class="stat-card">
-                <span class="stat-label">Grounding Confidence</span>
-                <div style="display:flex; align-items:center; justify-content:space-between;">
-                    <span class="stat-value" style="color:#34d399; font-size:1.35rem;">🛡️ {analysis.grounding_confidence}%</span>
-                    <span class="m3-badge m3-badge-gemini">Verified</span>
+                <span class="stat-label">Clauses to Review</span>
+                <div class="stat-value" style="font-size:1.35rem;">
+                    {len(analysis.key_findings)} <span style="font-size:0.85rem; color:#94a3b8; font-weight:500;">flagged as risks</span>
                 </div>
             </div>
             """,
@@ -989,7 +988,7 @@ if st.session_state.current_analysis:
                             f"""
                             <div class="glass-panel" style="border-left: 4px solid #ef4444; margin-top: 0.6rem;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
-                                    <span class="m3-badge m3-badge-critical">⚠️ Zero Hallucination: Topic Absent From Document</span>
+                                    <span class="m3-badge m3-badge-critical">⚠️ Not found in this contract</span>
                                     <span style="font-size: 0.75rem; color: #f87171;">Strict Guardrail</span>
                                 </div>
                                 <div style="font-size: 0.95rem; color: #f8fafc; margin-bottom: 0.6rem; font-weight: 500; line-height: 1.55;">

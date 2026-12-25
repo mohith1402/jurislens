@@ -16,7 +16,6 @@ async def test_analyze_document_structure(parsed_employment_doc):
     assert len(analysis.key_findings) >= 2
     assert len(analysis.obligations_checklist) >= 1
     assert len(analysis.missing_protections) >= 1
-    assert analysis.grounding_confidence >= 90.0
 
     # Ensure disclaimer is included
     assert "not provide legal advice" in analysis.disclaimer.lower()

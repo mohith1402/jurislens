@@ -18,7 +18,7 @@ app = FastAPI(
     version=settings.APP_VERSION,
     description=(
         "JurisLens AI makes legal documents transparent, accessible, and grounded using Google Gemini 2.5. "
-        "Provides interactive side-by-side clause verification, anti-hallucination detection, "
+        "Provides interactive side-by-side clause verification, quote checking, "
         "contract comparison, and lawyer consultation briefing packets."
     ),
     docs_url="/docs" if is_dev else None,

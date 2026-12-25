@@ -226,7 +226,6 @@ CRITICAL ANTI-HALLUCINATION RULES:
             obligations_checklist=obligations_checklist,
             missing_protections=missing_protections,
             suggested_lawyer_questions=questions,
-            grounding_confidence=float(data.get("grounding_confidence", 98.0)),
             clauses=doc.clauses,
             processed_by="Google Gemini 2.5 Flash Grounded Engine",
         )
@@ -606,7 +605,6 @@ CRITICAL ANTI-HALLUCINATION RULES:
             obligations_checklist=obligations,
             missing_protections=missing_protections,
             suggested_lawyer_questions=suggested_lawyer_questions,
-            grounding_confidence=98.5,
             clauses=doc.clauses,
             processed_by="Google Gemini 2.5 Flash Grounded Engine",
         )

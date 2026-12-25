@@ -1,6 +1,6 @@
 /**
  * JurisLens AI — Client Application Logic
- * Implements side-by-side clause verification, anti-hallucination Q&A,
+ * Implements side-by-side clause verification, quote-checked Q&A,
  * redline comparison, and accessible keyboard navigation.
  */
 
@@ -259,7 +259,6 @@ function renderAnalysisResults(analysis) {
             ${escapeHtml(analysis.executive_summary)}
           </p>
           <div style="font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 1rem;">
-            <span>🛡️ Grounding Confidence: <strong>${analysis.grounding_confidence}%</strong></span>
             <span>⚡ Engine: <strong>${analysis.processed_by}</strong></span>
           </div>
         </div>
@@ -462,7 +461,7 @@ function renderQAResult(data) {
     ? data.quotes_verified
       ? `<span class="severity-tag tag-LOW">✓ Quotes found in contract</span>`
       : `<span class="severity-tag tag-HIGH">⚠️ Not verified: check the contract</span>`
-    : `<span class="severity-tag tag-HIGH">⚠️ Information Not Found in Document (Zero Hallucination)</span>`;
+    : `<span class="severity-tag tag-HIGH">⚠️ Not found in this contract</span>`;
 
   elements.qaResultsContainer.innerHTML = `
     <div class="finding-card" style="margin-top: 1rem; border-color: ${data.is_found_in_document ? "var(--accent-blue)" : "var(--risk-medium)"};">
