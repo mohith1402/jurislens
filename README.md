@@ -14,7 +14,7 @@ Contracts are long, and chatbots can invent terms that aren't there. JurisLens s
 
 ## ✨ Key features
 
-- **Answers you can check:** each one points to its clause and page.
+- **Answers you can check:** every quote is checked against the contract. If the wording isn't there, the quote is removed and the answer is marked as not verified.
 - **Honest about gaps:** ask about stock options in a contract that has none, and it says so.
 - **Risks and obligations:** see one-sided terms, duties and deadlines in plain English.
 - **Contract comparison:** compare two versions and see where the risk has shifted.

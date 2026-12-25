@@ -19,7 +19,7 @@ class Clause(BaseModel):
     number: str = Field(..., description="Clause label or number, e.g. '8.2' or 'Section 5'")
     title: str = Field(..., description="Clause heading or inferred title")
     text: str = Field(..., description="Full text of the clause")
-    page_number: int = Field(default=1, description="Estimated or exact page number")
+    page_number: int = Field(default=1, description="Estimated page number, assuming 45 lines per page")
     line_start: int = Field(default=1, description="Starting line number")
     line_end: int = Field(default=1, description="Ending line number")
     category: str = Field(default="General", description="Topic category: Termination, IP, Compensation, etc.")
@@ -109,6 +109,11 @@ class QAResponse(BaseModel):
     is_found_in_document: bool
     grounded_clauses: List[str]
     citations: List[CitationMatch]
+    quotes_verified: bool = Field(
+        default=False,
+        description="True when the answer has citations and every quote was found in the contract",
+    )
+    unverified_quote_count: int = Field(default=0, description="Quotes dropped because they are not in the contract")
     verification_guidance: str
     confidence: float
     lawyer_follow_up: Optional[str] = None

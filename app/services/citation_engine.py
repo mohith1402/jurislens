@@ -16,6 +16,10 @@ class CitationEngine:
     ]
     CLEAN_PREFIX_PATTERN = re.compile(r"^(?:Clause|Section|Article|Sec|Art)\s*", re.IGNORECASE)
     WORD_PATTERN = re.compile(r"\w+")
+    # Words, plus the symbols that change what a term means
+    QUOTE_TOKEN_PATTERN = re.compile(r"\w+|[$€£₹%]")
+    ELLIPSIS_PATTERN = re.compile(r"\[?(?:\.{3,}|…)\]?")
+    MIN_QUOTE_WORDS = 3
     STOP_WORDS = frozenset({"the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for", "of", "with", "by", "as", "is", "was", "are", "were", "be", "been"})
 
     @classmethod
@@ -74,6 +78,84 @@ class CitationEngine:
         clause_words = {w for w in cls.WORD_PATTERN.findall(clause_lower) if w not in cls.STOP_WORDS}
         overlap = snippet_words.intersection(clause_words)
         return len(overlap) / len(snippet_words)
+
+    @classmethod
+    def find_cited_clause(cls, reference: object, doc: ParsedDocument) -> Optional[Clause]:
+        """Finds a clause by its exact number or id. Unlike resolve_clause, it never guesses."""
+
+        def normalise(value: object) -> str:
+            return cls.CLEAN_PREFIX_PATTERN.sub("", str(value or "").strip(" []")).rstrip(".:;").lower()
+
+        wanted = normalise(reference)
+        if not wanted:
+            return None
+        for clause in doc.clauses:
+            if wanted == normalise(clause.number) or str(reference).strip().lower() == clause.clause_id.lower():
+                return clause
+        return None
+
+    @classmethod
+    def quote_is_in_clause(cls, quote: str, clause: Clause) -> bool:
+        """
+        True only if the quote's words appear in the clause, in the same order with none skipped.
+        Case, spacing and punctuation are ignored. An ellipsis may stand for skipped text.
+        """
+        parts = [cls.QUOTE_TOKEN_PATTERN.findall(p.lower()) for p in cls.ELLIPSIS_PATTERN.split(quote)]
+        parts = [p for p in parts if p]
+        if sum(len(p) for p in parts) < cls.MIN_QUOTE_WORDS:
+            return False
+
+        words = cls.QUOTE_TOKEN_PATTERN.findall(clause.text.lower())
+        position = 0
+        for part in parts:
+            for start in range(position, len(words) - len(part) + 1):
+                if words[start:start + len(part)] == part:
+                    position = start + len(part)
+                    break
+            else:
+                return False
+        return True
+
+    @classmethod
+    def locate_quote(cls, quote: object, doc: ParsedDocument, cited: Optional[Clause] = None) -> Optional[Clause]:
+        """Returns the clause that contains the quote, trying the cited clause first."""
+        if not isinstance(quote, str):
+            return None
+        candidates = ([cited] if cited else []) + [c for c in doc.clauses if c is not cited]
+        return next((c for c in candidates if cls.quote_is_in_clause(quote, c)), None)
+
+    @classmethod
+    def verify_citations(cls, raw_citations: object, doc: ParsedDocument) -> Tuple[List[CitationMatch], int]:
+        """
+        Checks model-supplied citations against the contract.
+        Returns the citations whose quotes were found, and how many were rejected.
+        Clause numbers and pages come from the contract, not from the model.
+        """
+        verified: List[CitationMatch] = []
+        rejected = 0
+        for raw in raw_citations if isinstance(raw_citations, list) else []:
+            raw = raw if isinstance(raw, dict) else {}
+            quote = raw.get("matched_snippet")
+            cited = cls.find_cited_clause(raw.get("clause_number"), doc) or cls.find_cited_clause(raw.get("clause_id"), doc)
+            clause = cls.locate_quote(quote, doc, cited)
+            if clause is None:
+                rejected += 1
+                continue
+            verified.append(
+                CitationMatch(
+                    clause_id=clause.clause_id,
+                    clause_number=clause.number,
+                    page_number=clause.page_number,
+                    matched_snippet=quote.strip(),
+                )
+            )
+        return verified, rejected
+
+    @staticmethod
+    def excerpt(text: str, limit: int = 140) -> str:
+        """Returns the start of a clause, cut at a word boundary."""
+        text = " ".join(text.split())
+        return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "..."
 
     @classmethod
     def match_citations(cls, text: str, doc: ParsedDocument) -> List[CitationMatch]:

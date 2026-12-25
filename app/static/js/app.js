@@ -188,7 +188,7 @@ function renderClauses(clauses, docTitle, totalPages) {
         aria-label="Clause ${c.number}: ${c.title}"
       >
         <div class="clause-meta">
-          <span class="clause-number">Clause ${c.number} (Page ${c.page_number})</span>
+          <span class="clause-number">Clause ${c.number} (Page ~${c.page_number})</span>
           <span class="clause-category">${c.category}</span>
         </div>
         <h4 class="clause-title">${escapeHtml(c.title)}</h4>
@@ -459,14 +459,15 @@ function renderQAResult(data) {
   if (!elements.qaResultsContainer) return;
 
   const foundBadge = data.is_found_in_document
-    ? `<span class="severity-tag tag-LOW">✓ Grounded in Document</span>`
+    ? data.quotes_verified
+      ? `<span class="severity-tag tag-LOW">✓ Quotes found in contract</span>`
+      : `<span class="severity-tag tag-HIGH">⚠️ Not verified: check the contract</span>`
     : `<span class="severity-tag tag-HIGH">⚠️ Information Not Found in Document (Zero Hallucination)</span>`;
 
   elements.qaResultsContainer.innerHTML = `
     <div class="finding-card" style="margin-top: 1rem; border-color: ${data.is_found_in_document ? "var(--accent-blue)" : "var(--risk-medium)"};">
       <div class="finding-header">
         ${foundBadge}
-        <span style="font-size: 0.75rem; color: var(--text-muted);">Confidence: ${data.confidence}%</span>
       </div>
       
       <p style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-primary);">
@@ -481,13 +482,13 @@ function renderQAResult(data) {
         data.citations && data.citations.length > 0
           ? `
         <div style="margin-bottom: 0.75rem;">
-          <strong style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">VERIFIED SOURCE CLAUSES:</strong>
+          <strong style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">QUOTES FOUND IN THE CONTRACT:</strong>
           <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
             ${data.citations
               .map(
                 (c) => `
               <button class="citation-chip" onclick="jumpToClause('${c.clause_id}')">
-                📍 Jump to Clause ${c.clause_number} (Page ${c.page_number})
+                📍 Clause ${escapeHtml(c.clause_number)} (page ~${c.page_number}): “${escapeHtml(c.matched_snippet)}”
               </button>
             `
               )

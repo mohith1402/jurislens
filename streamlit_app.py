@@ -633,7 +633,7 @@ with st.sidebar:
             <div class="sidebar-icon">📍</div>
             <div class="sidebar-tile-text">
                 <span class="sidebar-tile-title">Grounded Citations</span>
-                <span class="sidebar-tile-desc">Direct jump to exact clause & page</span>
+                <span class="sidebar-tile-desc">Quotes checked against the contract</span>
             </div>
         </div>
         <div class="sidebar-tile">
@@ -853,7 +853,7 @@ if st.session_state.current_analysis:
                     f"""
                     <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center; margin-bottom:0.65rem;">
                         <span class="m3-badge m3-badge-citation" style="font-size:0.74rem; padding:0.2rem 0.65rem;">{safe_category}</span>
-                        <span style="display:inline-flex; align-items:center; padding:0.2rem 0.6rem; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); border-radius:9999px; font-size:0.73rem; font-weight:600; color:#94a3b8;">📄 Page {safe_page}</span>
+                        <span style="display:inline-flex; align-items:center; padding:0.2rem 0.6rem; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); border-radius:9999px; font-size:0.73rem; font-weight:600; color:#94a3b8;">📄 Page ~{safe_page}</span>
                         <span style="display:inline-flex; align-items:center; padding:0.2rem 0.6rem; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); border-radius:9999px; font-size:0.73rem; font-weight:600; color:#94a3b8;">Lines {safe_lines}</span>
                     </div>
                     <div style="background:rgba(15,23,42,0.65); border-left:3px solid #6366f1; padding:0.8rem 1rem; border-radius:8px; font-size:0.88rem; line-height:1.6; color:#f1f5f9; word-break:break-word;">
@@ -956,19 +956,29 @@ if st.session_state.current_analysis:
                     safe_qa_guidance = html.escape(str(qa_res.verification_guidance))
                     safe_qa_followup = html.escape(str(qa_res.lawyer_follow_up))
 
+                    safe_quotes = "".join(
+                        f'<div style="font-size:0.85rem; color:#cbd5e1; border-left:3px solid #10b981; padding-left:0.6rem; margin-bottom:0.5rem;">'
+                        f'“{html.escape(" ".join(c.matched_snippet.split()))}”<br/>'
+                        f'<span style="color:#94a3b8;">Clause {html.escape(c.clause_number)}, page ~{c.page_number}</span></div>'
+                        for c in qa_res.citations
+                    )
+                    if qa_res.quotes_verified:
+                        qa_badge_class, qa_badge_text, qa_border = "m3-badge-low", "✓ Quotes found in contract", "#10b981"
+                    else:
+                        qa_badge_class, qa_badge_text, qa_border = "m3-badge-high", "⚠️ Not verified: check the contract", "#f59e0b"
+
                     if qa_res.is_found_in_document:
                         st.markdown(
                             f"""
-                            <div class="glass-panel" style="border-left: 4px solid #10b981; margin-top: 0.6rem;">
+                            <div class="glass-panel" style="border-left: 4px solid {qa_border}; margin-top: 0.6rem;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
-                                    <span class="m3-badge m3-badge-low">✓ Grounded in Document ({qa_res.confidence}%)</span>
-                                    <span style="font-size: 0.75rem; color: #94a3b8;">Verified Grounding</span>
+                                    <span class="m3-badge {qa_badge_class}">{qa_badge_text}</span>
                                 </div>
                                 <div style="font-size: 0.95rem; color: #f8fafc; margin-bottom: 0.6rem; font-weight: 500; line-height: 1.55;">
                                     {safe_qa_answer}
-                                </div>
+                                </div>{safe_quotes}
                                 <div style="font-size: 0.82rem; color: #38bdf8; background: rgba(56, 189, 248, 0.08); padding: 0.5rem; border-radius: 6px;">
-                                    📍 <strong>Verified Coordinates:</strong> {safe_qa_guidance}
+                                    📍 <strong>Where to check:</strong> {safe_qa_guidance}
                                 </div>
                             </div>
                             """,

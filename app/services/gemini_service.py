@@ -61,7 +61,7 @@ CRITICAL ANTI-HALLUCINATION RULES:
    - Suggest relevant clarifying questions for the other party or a legal professional.
 2. If the answer IS in the document:
    - Provide a direct, plain-language answer.
-   - Reference the exact clause numbers (e.g., 'Clause 8.2') and include a brief verbatim quote.
+   - Reference the exact clause numbers (e.g., 'Clause 8.2') and include a brief quote copied word for word from that clause.
    - Set 'is_found_in_document' to TRUE.
 3. Always maintain an objective, helpful, and legally responsible tone."""
 
@@ -107,17 +107,20 @@ CRITICAL ANTI-HALLUCINATION RULES:
 
     def _build_response_from_json(self, doc: ParsedDocument, data: dict) -> DocumentAnalysisResponse:
         """Constructs a validated DocumentAnalysisResponse from Gemini 2.5 JSON output."""
-        clauses_by_num = {str(c.number).strip().rstrip('.'): c for c in doc.clauses}
-
         # Parse Key Findings
         raw_findings = data.get("key_findings", [])
         key_findings: List[RiskFinding] = []
         for rf in raw_findings:
             if not isinstance(rf, dict):
                 continue
-            cl_num = str(rf.get("clause_number", "")).strip().rstrip('.')
-            matched_clause = clauses_by_num.get(cl_num)
-            clause_id = matched_clause.clause_id if matched_clause else (doc.clauses[0].clause_id if doc.clauses else "cl_1")
+            cited_clause = citation_engine.find_cited_clause(rf.get("clause_number"), doc)
+            quoted_clause = citation_engine.locate_quote(rf.get("original_snippet"), doc, cited_clause)
+            matched_clause = quoted_clause or cited_clause
+            if matched_clause is None:
+                logger.warning("Dropped a finding: neither its clause nor its quote is in the contract.")
+                continue
+            # A quote that isn't in the contract is replaced with the clause's own words
+            snippet = rf["original_snippet"].strip() if quoted_clause else citation_engine.excerpt(matched_clause.text)
 
             raw_risk = str(rf.get("risk_level", "MEDIUM")).upper()
             risk_level = RiskLevel.MEDIUM
@@ -130,12 +133,12 @@ CRITICAL ANTI-HALLUCINATION RULES:
 
             key_findings.append(
                 RiskFinding(
-                    clause_id=clause_id,
-                    clause_title=rf.get("clause_title", matched_clause.title if matched_clause else "Legal Term"),
-                    clause_number=cl_num or (matched_clause.number if matched_clause else "1.0"),
+                    clause_id=matched_clause.clause_id,
+                    clause_title=matched_clause.title,
+                    clause_number=matched_clause.number,
                     risk_level=risk_level,
                     plain_summary=rf.get("plain_summary", "Summary of clause terms."),
-                    original_snippet=rf.get("original_snippet", matched_clause.text[:140] if matched_clause else ""),
+                    original_snippet=snippet,
                     potential_risk=rf.get("potential_risk", "Potential legal exposure identified."),
                     action_item=rf.get("action_item", "Review with qualified counsel."),
                 )
@@ -147,14 +150,15 @@ CRITICAL ANTI-HALLUCINATION RULES:
         for ro in raw_obligations:
             if not isinstance(ro, dict):
                 continue
-            cl_num = str(ro.get("clause_number", "")).strip().rstrip('.')
-            matched_clause = clauses_by_num.get(cl_num)
-            clause_id = matched_clause.clause_id if matched_clause else (doc.clauses[0].clause_id if doc.clauses else "cl_1")
+            matched_clause = citation_engine.find_cited_clause(ro.get("clause_number"), doc)
+            if matched_clause is None:
+                logger.warning("Dropped an obligation: its clause is not in the contract.")
+                continue
 
             obligations_checklist.append(
                 ObligationItem(
-                    clause_id=clause_id,
-                    clause_number=cl_num or (matched_clause.number if matched_clause else "1.0"),
+                    clause_id=matched_clause.clause_id,
+                    clause_number=matched_clause.number,
                     party=ro.get("party", "Party"),
                     obligation=ro.get("obligation", "Required contractual duty."),
                     deadline_or_trigger=ro.get("deadline_or_trigger", "Upon specified event or notice."),
@@ -289,24 +293,46 @@ CRITICAL ANTI-HALLUCINATION RULES:
                     f"User Role: {request.user_role}\n"
                     f"User Question: {request.question}\n\n"
                     "Respond with a JSON object containing: 'answer', 'is_found_in_document', 'grounded_clauses', "
-                    "'citations' (list of {clause_id, clause_number, page_number, matched_snippet}), 'verification_guidance', 'lawyer_follow_up'."
+                    "'citations' (list of {clause_number, matched_snippet}, where matched_snippet is copied word for word from that clause), "
+                    "'verification_guidance', 'lawyer_follow_up'."
                 )
                 response = self.live_client.generate_content(f"{self.SYSTEM_INSTRUCTION_QA}\n\n{prompt}")
                 data = json.loads(response.text)
-                return QAResponse(
-                    question=request.question,
-                    answer=data.get("answer", ""),
-                    is_found_in_document=data.get("is_found_in_document", True),
-                    grounded_clauses=data.get("grounded_clauses", []),
-                    citations=[CitationMatch(**c) for c in data.get("citations", [])],
-                    verification_guidance=data.get("verification_guidance", "Verify against referenced clauses."),
-                    confidence=float(data.get("confidence", 95.0)),
-                    lawyer_follow_up=data.get("lawyer_follow_up"),
-                )
+                return self._build_qa_response(doc, request, data)
             except Exception as exc:
                 logger.warning(f"Live QA call failed: {exc}. Using deterministic engine.")
 
-        return self._deterministic_qa(doc, request)
+        res = self._deterministic_qa(doc, request)
+        # These quotes are copied from the clause itself, so they need no further check
+        res.quotes_verified = bool(res.citations)
+        return res
+
+    def _build_qa_response(self, doc: ParsedDocument, request: QARequest, data: dict) -> QAResponse:
+        """Builds an answer from Gemini's JSON, keeping only quotes that are in the contract."""
+        citations, rejected = citation_engine.verify_citations(data.get("citations"), doc)
+        response = QAResponse(
+            question=request.question,
+            answer=data.get("answer", ""),
+            is_found_in_document=data.get("is_found_in_document", True),
+            grounded_clauses=list(dict.fromkeys(c.clause_number for c in citations)),
+            citations=citations,
+            quotes_verified=bool(citations) and rejected == 0,
+            unverified_quote_count=rejected,
+            verification_guidance=data.get("verification_guidance") or "Read the quoted clause before relying on this answer.",
+            confidence=float(data.get("confidence", 95.0)),
+            lawyer_follow_up=data.get("lawyer_follow_up"),
+        )
+        if not response.is_found_in_document:
+            response.citations, response.grounded_clauses = [], []
+            response.quotes_verified, response.unverified_quote_count = False, 0
+        elif not response.quotes_verified:
+            logger.warning("Q&A answer had %d unverified quote(s) and %d verified.", rejected, len(citations))
+            response.confidence = 0.0
+            response.verification_guidance = (
+                "JurisLens could not find all of the quoted wording in this contract. "
+                "Read the contract yourself before relying on this answer."
+            )
+        return response
 
     def generate_lawyer_brief(self, doc: ParsedDocument, analysis: DocumentAnalysisResponse, user_notes: Optional[str] = None) -> LawyerBriefResponse:
         """Generates a clean, 1-page attorney consultation briefing sheet."""
@@ -613,7 +639,7 @@ CRITICAL ANTI-HALLUCINATION RULES:
 
             if target_clause:
                 clause = target_clause
-                snippet = clause.text[:120].strip() + "..."
+                snippet = citation_engine.excerpt(clause.text)
                 notice_analysis = legal_analyzer.parse_notice_period(clause.text)
                 notice_len = notice_analysis.duration_str
                 return QAResponse(
@@ -632,7 +658,7 @@ CRITICAL ANTI-HALLUCINATION RULES:
                             matched_snippet=snippet,
                         )
                     ],
-                    verification_guidance=f"You can verify this in {clause.title} at {clause.number} on Page {clause.page_number}.",
+                    verification_guidance=f"You can verify this in {clause.title} at {clause.number}, around page {clause.page_number}.",
                     confidence=98.0,
                     lawyer_follow_up="Clarify whether the company has the option to pay in lieu of notice (PILON).",
                 )
@@ -641,7 +667,7 @@ CRITICAL ANTI-HALLUCINATION RULES:
         if "non-compete" in q or "competitor" in q or "work for another" in q or "restrict" in q:
             for clause in doc.clauses:
                 if "non-compete" in clause.title.lower() or "non-competition" in clause.text.lower() or "restraint" in clause.text.lower():
-                    snippet = clause.text[:120].strip() + "..."
+                    snippet = citation_engine.excerpt(clause.text)
                     return QAResponse(
                         question=request.question,
                         answer=(
@@ -658,7 +684,7 @@ CRITICAL ANTI-HALLUCINATION RULES:
                                 matched_snippet=snippet,
                             )
                         ],
-                        verification_guidance=f"Check {clause.title} at {clause.number} on Page {clause.page_number} for exact restricted activities.",
+                        verification_guidance=f"Check {clause.title} at {clause.number}, around page {clause.page_number} for exact restricted activities.",
                         confidence=97.0,
                         lawyer_follow_up="Ask counsel whether non-competes of this duration and geographic scope are legally enforceable in your jurisdiction.",
                     )
@@ -676,7 +702,7 @@ CRITICAL ANTI-HALLUCINATION RULES:
                 best_clause = clause
 
         if best_clause and max_matches >= 1:
-            snippet = best_clause.text[:120].strip() + "..."
+            snippet = citation_engine.excerpt(best_clause.text)
             return QAResponse(
                 question=request.question,
                 answer=(
@@ -694,7 +720,7 @@ CRITICAL ANTI-HALLUCINATION RULES:
                         matched_snippet=snippet,
                     )
                 ],
-                verification_guidance=f"Refer to {best_clause.title} ({best_clause.number}) on Page {best_clause.page_number}.",
+                verification_guidance=f"Refer to {best_clause.title} ({best_clause.number}), around page {best_clause.page_number}.",
                 confidence=88.0,
                 lawyer_follow_up="Verify the interpretation of this clause with legal counsel.",
             )
