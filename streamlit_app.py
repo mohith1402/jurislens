@@ -546,7 +546,6 @@ st.markdown(
         </div>
         <div>
             <span class="m3-badge m3-badge-gemini">✨ Google Gemini 2.5 Flash</span>
-            <span class="m3-badge m3-badge-citation" style="margin-left: 0.5rem;">WCAG 2.1 AA Compliant</span>
         </div>
     </div>
     """,
