@@ -19,6 +19,7 @@ Contracts are long, and chatbots can invent terms that aren't there. JurisLens s
 - **Risks and obligations:** see one-sided terms, duties and deadlines in plain English.
 - **Contract comparison:** compare two versions and see where the risk has shifted.
 - **Lawyer brief:** export a one-page summary with questions to ask a lawyer.
+- **Readable text:** text contrast in the Streamlit app was measured against the WCAG 2.1 AA minimums, and keyboard focus is visible.
 
 ## 🛠️ Tech stack
 

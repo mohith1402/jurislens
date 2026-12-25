@@ -132,7 +132,7 @@ st.markdown(
     }
     .m3-badge-citation {
         background: rgba(99, 102, 241, 0.15);
-        color: #818cf8;
+        color: #a5b4fc;
         border: 1px solid rgba(99, 102, 241, 0.3);
     }
 
@@ -339,7 +339,6 @@ st.markdown(
         transition: all 0.2s ease !important;
         white-space: nowrap !important;
         box-shadow: none !important;
-        outline: none !important;
         cursor: pointer !important;
         overflow: visible !important;
         text-overflow: clip !important;
@@ -353,10 +352,10 @@ st.markdown(
     }
     div[data-testid="stButtonGroup"] button[aria-checked="true"],
     div.stButtonGroup button[aria-checked="true"],
-    button[data-testid*="segmented_controlActive"],
+    div[data-testid="stButtonGroup"] button[data-testid*="segmented_controlActive"],
     button[data-testid^="stBaseButton-segmented_controlActive"] {
         background: linear-gradient(135deg, rgba(56, 189, 248, 0.25) 0%, rgba(99, 102, 241, 0.25) 100%) !important;
-        color: #38bdf8 !important;
+        color: #7dd3fc !important;
         border: 1px solid rgba(56, 189, 248, 0.5) !important;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
         font-weight: 700 !important;
@@ -376,6 +375,21 @@ st.markdown(
         white-space: nowrap !important;
         overflow: visible !important;
         text-overflow: clip !important;
+    }
+
+    /* Dark label on the light blue primary button, for readable contrast */
+    button[data-testid="stBaseButton-primary"],
+    button[data-testid="stBaseButton-primary"] p {
+        color: #0f172a !important;
+    }
+
+    /* Visible keyboard focus on every control */
+    button:focus-visible,
+    div[data-testid="stButtonGroup"] button:focus-visible,
+    a:focus-visible,
+    summary:focus-visible {
+        outline: 3px solid #f8fafc !important;
+        outline-offset: 2px !important;
     }
 
     /* Rapid Evaluation Benchmark Buttons Compact Alignment */
@@ -482,7 +496,7 @@ st.markdown(
         background: rgba(15, 23, 42, 0.95) !important;
     }
     .stTabs div[data-testid="stTextInput"] input::placeholder {
-        color: #64748b !important;
+        color: #94a3b8 !important;
     }
 
     /* JurisLens Clause Expander Alignment & Card Styling */
@@ -772,6 +786,8 @@ if st.session_state.current_analysis:
         else "#f59e0b" if analysis.overall_risk_score >= 50
         else "#10b981"
     )
+    # Lighter red for text: #ef4444 is too dark to read on the card background
+    risk_text = "#f87171" if risk_accent == "#ef4444" else risk_accent
     risk_title = (
         "🚨 CRITICAL RISK: Significant Unilateral Terms Found" if analysis.overall_risk_score >= 75
         else "⚠️ MODERATE RISK: Several Terms Require Negotiation" if analysis.overall_risk_score >= 50
@@ -784,7 +800,7 @@ if st.session_state.current_analysis:
         <div class="glass-panel" style="border-left: 4px solid {risk_accent}; margin-bottom: 1.25rem; padding: 1.1rem 1.4rem;">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 0.45rem; flex-wrap:wrap; gap: 0.6rem;">
                 <div style="display:flex; align-items:center; gap: 0.6rem;">
-                    <strong style="color: {risk_accent}; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em;">{risk_title}</strong>
+                    <strong style="color: {risk_text}; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em;">{risk_title}</strong>
                 </div>
                 <span class="m3-badge m3-badge-citation" style="font-size: 0.78rem;">💡 Plain-English TL;DR</span>
             </div>
@@ -804,8 +820,8 @@ if st.session_state.current_analysis:
         safe_doc_filename = html.escape(str(doc.filename))
         st.markdown(
             f"""
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 0.6rem; min-height: 38px; gap: 0.75rem; flex-wrap: nowrap;">
-                <h3 style="font-size: 1.15rem; font-weight: 700; margin: 0; color:#f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="📄 Source Clauses: {safe_doc_filename}">📄 Source Clauses: {safe_doc_filename}</h3>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 0.6rem; min-height: 38px; gap: 0.75rem; flex-wrap: wrap;">
+                <h3 style="font-size: 1.05rem; font-weight: 700; margin: 0; color:#f8fafc; overflow-wrap: anywhere;" title="📄 Source Clauses: {safe_doc_filename}">📄 Source Clauses: {safe_doc_filename}</h3>
                 <span class="m3-badge m3-badge-citation" style="white-space: nowrap !important; flex-shrink: 0 !important;">{len(doc.clauses)} Segments</span>
             </div>
             """,
@@ -868,8 +884,8 @@ if st.session_state.current_analysis:
     with right_col:
         st.markdown(
             """
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 0.6rem; min-height: 38px; gap: 0.75rem; flex-wrap: nowrap;">
-                <h3 style="font-size: 1.15rem; font-weight: 700; margin: 0; color:#f8fafc; white-space: nowrap;">🛡️ Grounded Legal Intelligence</h3>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 0.6rem; min-height: 38px; gap: 0.75rem; flex-wrap: wrap;">
+                <h3 style="font-size: 1.05rem; font-weight: 700; margin: 0; color:#f8fafc;">🛡️ Grounded Legal Intelligence</h3>
                 <span class="m3-badge m3-badge-gemini" style="white-space: nowrap !important; flex-shrink: 0 !important;">📍 Citations Grounded</span>
             </div>
             """,
@@ -931,7 +947,7 @@ if st.session_state.current_analysis:
                         <span style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8;">
                             💬 Custom Contract Question
                         </span>
-                        <span style="font-size: 0.72rem; color: #64748b;">Grounded in source clauses</span>
+                        <span style="font-size: 0.72rem; color: #94a3b8;">Grounded in source clauses</span>
                     </div>
                     """,
                     unsafe_allow_html=True,
@@ -1203,7 +1219,7 @@ if st.session_state.current_analysis:
 st.markdown("---")
 st.markdown(
     """
-    <div style="text-align: center; color: #64748b; font-size: 0.8rem; padding: 1rem 0;">
+    <div style="text-align: center; color: #94a3b8; font-size: 0.8rem; padding: 1rem 0;">
         ⚖️ <strong>Legal Notice:</strong> JurisLens AI is an educational document analysis and navigation platform powered by Google Gemini 2.5.
         It provides assistive document navigation and does not substitute for professional legal counsel.
     </div>
